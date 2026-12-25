@@ -10,7 +10,8 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const saved = await cache.match(e.request, { ignoreSearch: true });
-    const fresh = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; });
+    const fresh = fetch(e.request, { cache: 'no-cache' });
+    e.waitUntil(fresh.then(r => r.ok && cache.put(e.request, r.clone())).catch(() => {}));      // kept even if the old one was shown meanwhile
     if (!saved) return fresh;
     const slow = new Promise(done => setTimeout(done, 6000, saved));      // a weak signal shouldn't keep you waiting
     fresh.catch(() => {});
