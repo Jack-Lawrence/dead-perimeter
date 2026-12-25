@@ -1,5 +1,7 @@
 {
   "name": "Dead Perimeter",
+  "description": "A top-down zombie survival shooter.",
+  "id": "./",
   "short_name": "Dead Perimeter",
   "start_url": "./",
   "scope": "./",
