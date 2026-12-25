@@ -2,7 +2,7 @@
 const CACHE = 'dead-perimeter';
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'icon-180.png'])));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'])));
 });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
@@ -15,6 +15,6 @@ self.addEventListener('fetch', e => {
     if (!saved) return fresh;
     const slow = new Promise(done => setTimeout(done, 6000, saved));      // a weak signal shouldn't keep you waiting
     fresh.catch(() => {});
-    return Promise.race([fresh.catch(() => saved), slow]);
+    return Promise.race([fresh.then(r => r.ok ? r : saved).catch(() => saved), slow]);      // nor should a sign-in page or a server that's down
   })());
 });
