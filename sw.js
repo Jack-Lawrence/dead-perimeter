@@ -29,8 +29,9 @@ const keep = url => coming.get(url) || store(url, (async () => {
   await cache.put(url, r);
 })());
 
-// Looks for the newest page. `ready`: it can start. `done`: all of it is kept, and what it doesn't need is gone.
-async function newest() {
+// Looks for the newest page. `ready`: it can start. `done`: all of it is kept, and what it doesn't need is gone, unless
+// the page that asked is already up (`shown`), as that may be an older one still using its own files.
+async function newest(shown) {
   const page = await fetch(HOME, { cache: 'no-cache' });
   if (!page.ok) throw new Error('No answer');
   const html = await page.clone().text(), { game, rest } = listed(html);
@@ -38,7 +39,7 @@ async function newest() {
   const needed = new Set([HOME, game, ...rest, ...EXTRAS.map(full)]), here = new Set((await cache.keys()).map(r => r.url));
   const tidy = async () => { for (const old of await cache.keys()) if (!needed.has(old.url)) await cache.delete(old); };
   if (before === html) {        // nothing new, though a file may have been lost, or be left over from the version before
-    const done = Promise.all([...needed].filter(url => !here.has(url)).map(keep)).then(tidy);
+    const done = Promise.all([...needed].filter(url => !here.has(url)).map(keep)).then(() => { if (!shown) return tidy(); });
     done.catch(() => {});
     return { page, ready: here.has(game) ? null : keep(game), done };
   }
@@ -62,6 +63,8 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   await caches.delete('dead-perimeter');        // where versions in one big file were kept
   await self.clients.claim();
 })()));
+
+self.addEventListener('message', e => { if (e.data === 'look') e.waitUntil(newest(true).then(n => n.done).catch(() => {})); });
 
 async function open(e) {
   const cache = await caches.open(CACHE), saved = await cache.match(HOME);
